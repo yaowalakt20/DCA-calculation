@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DCA Projection Calculator</title>
+<meta name="theme-color" content="#FAF6EF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DCA Calc">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FAF6EF'/><path d='M15 75 Q40 70 55 50 T85 20' stroke='%23C1754D' stroke-width='8' fill='none' stroke-linecap='round'/></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23FAF6EF'/><path d='M15 75 Q40 70 55 50 T85 20' stroke='%23C1754D' stroke-width='8' fill='none' stroke-linecap='round'/></svg>">
+<style>
+  :root{
+    --cream:#FAF6EF; --sand:#F0E9DC; --card:#FFFFFF;
+    --ink:#3A342B; --ink-soft:#7A7161; --line:#E5DDCC;
+    --terra:#C1754D; --terra-soft:#EAD9CC;
+    --sage:#7C8A6E; --sage-soft:#E3E8DC;
+    --gold:#B99A5B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;background:var(--cream);color:var(--ink);padding:28px 16px 60px;line-height:1.5}
+  .wrap{max-width:960px;margin:0 auto}
+  header{text-align:center;margin-bottom:26px}
+  header h1{font-size:1.55rem;font-weight:600;letter-spacing:.02em}
+  header p{color:var(--ink-soft);font-size:.9rem;margin-top:4px}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:18px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-soft);margin-bottom:14px;font-weight:600}
+  .field{margin-bottom:16px}
+  .field label{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:6px}
+  .field label .val{font-weight:600}
+  .field input[type=range]{width:100%;accent-color:var(--terra);height:4px}
+  .field.sage input[type=range]{accent-color:var(--sage)}
+  .num{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.9rem;background:var(--cream);color:var(--ink)}
+  .divider{border-top:1px dashed var(--line);margin:18px 0 14px}
+  .scenario-tag{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 10px;border-radius:20px;margin-bottom:10px}
+  .tag-a{background:var(--terra-soft);color:var(--terra)}
+  .tag-b{background:var(--sage-soft);color:var(--sage)}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:.85rem;margin-top:4px;cursor:pointer;user-select:none}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  @media(max-width:480px){.stats{grid-template-columns:1fr}}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--cream)}
+  .stat .label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft)}
+  .stat .value{font-size:1.25rem;font-weight:650;margin-top:3px}
+  .stat.a .value{color:var(--terra)}
+  .stat.b .value{color:var(--sage)}
+  .stat .sub{font-size:.75rem;color:var(--ink-soft);margin-top:2px}
+  .delta{grid-column:1/-1;background:linear-gradient(135deg,#FDF9F2,#F4EDE0);border:1px solid var(--gold)}
+  .delta .value{color:var(--gold)}
+  canvas{width:100%;height:300px;display:block}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:6px}
+  th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);font-weight:600}
+  td.a{color:var(--terra);font-weight:550}
+  td.b{color:var(--sage);font-weight:550}
+  footer{text-align:center;color:var(--ink-soft);font-size:.75rem;margin-top:26px}
+  .legend{display:flex;gap:18px;justify-content:center;font-size:.78rem;color:var(--ink-soft);margin-top:8px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>DCA Projection Calculator</h1>
+    <p>Compare your current plan against an increased one — all amounts in THB</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Assumptions</h2>
+      <div class="field">
+        <label>Starting portfolio <span class="val" id="v-start"></span></label>
+        <input class="num" type="number" id="start" min="0" step="10000" value="100000">
+      </div>
+      <div class="field">
+        <label>Expected annual return <span class="val" id="v-ret"></span></label>
+        <input type="range" id="ret" min="0" max="15" step="0.5" value="7">
+      </div>
+      <div class="field">
+        <label>Horizon (years) <span class="val" id="v-yrs"></span></label>
+        <input type="range" id="yrs" min="1" max="40" step="1" value="15">
+      </div>
+      <div class="field">
+        <label>Annual step-up of contribution <span class="val" id="v-step"></span></label>
+        <input type="range" id="step" min="0" max="15" step="1" value="0">
+      </div>
+      <label class="toggle"><input type="checkbox" id="real"> Show inflation-adjusted (3%/yr) values</label>
+
+      <div class="divider"></div>
+      <span class="scenario-tag tag-a">Scenario A — current</span>
+      <div class="field">
+        <label>Monthly DCA <span class="val" id="v-dcaA"></span></label>
+        <input type="range" id="dcaA" min="0" max="100000" step="1000" value="10000">
+      </div>
+      <span class="scenario-tag tag-b">Scenario B — increased</span>
+      <div class="field sage">
+        <label>Monthly DCA <span class="val" id="v-dcaB"></span></label>
+        <input type="range" id="dcaB" min="0" max="100000" step="1000" value="15000">
+      </div>
+    </div>
+
+    <div>
+      <div class="stats">
+        <div class="stat a"><div class="label">Scenario A · final value</div><div class="value" id="finalA">—</div><div class="sub" id="contribA"></div></div>
+        <div class="stat b"><div class="label">Scenario B · final value</div><div class="value" id="finalB">—</div><div class="sub" id="contribB"></div></div>
+        <div class="stat delta"><div class="label">Difference (B − A)</div><div class="value" id="delta">—</div><div class="sub" id="deltaSub"></div></div>
+      </div>
+      <div class="card">
+        <h2>Growth projection</h2>
+        <canvas id="chart" width="1160" height="600"></canvas>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--terra)"></span>Scenario A</span>
+          <span><span class="dot" style="background:var(--sage)"></span>Scenario B</span>
+          <span><span class="dot" style="background:var(--line)"></span>Contributions (B)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>Milestones</h2>
+    <table id="tbl"><thead><tr><th>Year</th><th>Contributed (A)</th><th>Value A</th><th>Contributed (B)</th><th>Value B</th><th>B − A</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <footer>Returns compound monthly · step-up applies each year · projections are illustrative, not guarantees · settings auto-saved</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const inputs = ['start','ret','yrs','step','dcaA','dcaB'];
+const fmt = n => '฿' + Math.round(n).toLocaleString('en-US');
+const fmtShort = n => n >= 1e6 ? '฿' + (n/1e6).toFixed(1) + 'M' : '฿' + Math.round(n/1e3) + 'K';
+
+function simulate(start, monthly, annualRet, years, stepUp){
+  const rm = Math.pow(1 + annualRet/100, 1/12) - 1;
+  let value = start, contrib = start, m = monthly;
+  const series = [{value, contrib}];
+  for (let y = 1; y <= years; y++){
+    for (let mo = 0; mo < 12; mo++){
+      value = value * (1 + rm) + m;
+      contrib += m;
+    }
+    series.push({value, contrib});
+    m *= 1 + stepUp/100;
+  }
+  return series;
+}
+
+function deflate(series, years){
+  return series.map((p,i)=>({value:p.value/Math.pow(1.03,i), contrib:p.contrib/Math.pow(1.03,i)}));
+}
+
+function draw(sA, sB){
+  const c = $('chart'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, padL = 90, padR = 20, padT = 20, padB = 46;
+  ctx.clearRect(0,0,W,H);
+  const n = sA.length - 1;
+  const maxV = Math.max(sB[n].value, sA[n].value) * 1.05 || 1;
+  const x = i => padL + (W - padL - padR) * i / n;
+  const y = v => H - padB - (H - padT - padB) * v / maxV;
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  ctx.font = '20px sans-serif'; ctx.fillStyle = css('--ink-soft');
+  for (let g = 0; g <= 4; g++){
+    const v = maxV * g / 4, yy = y(v);
+    ctx.strokeStyle = css('--line'); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(fmtShort(v), padL - 10, yy + 6);
+  }
+  const stepX = Math.max(1, Math.ceil(n/10));
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= n; i += stepX) ctx.fillText('Y' + i, x(i), H - padB + 28);
+
+  function line(series, color, key, dash){
+    ctx.strokeStyle = color; ctx.lineWidth = dash ? 2 : 3.5;
+    ctx.setLineDash(dash ? [8,6] : []);
+    ctx.beginPath();
+    series.forEach((p,i)=> i ? ctx.lineTo(x(i), y(p[key])) : ctx.moveTo(x(i), y(p[key])));
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  line(sB, css('--line'), 'contrib', true);
+  line(sA, css('--terra'), 'value');
+  line(sB, css('--sage'), 'value');
+}
+
+function update(){
+  const start = +$('start').value || 0, ret = +$('ret').value, years = +$('yrs').value,
+        step = +$('step').value, dcaA = +$('dcaA').value, dcaB = +$('dcaB').value,
+        real = $('real').checked;
+  $('v-start').textContent = fmt(start);
+  $('v-ret').textContent = ret + '%';
+  $('v-yrs').textContent = years + ' yrs';
+  $('v-step').textContent = '+' + step + '%/yr';
+  $('v-dcaA').textContent = fmt(dcaA) + '/mo';
+  $('v-dcaB').textContent = fmt(dcaB) + '/mo';
+
+  let sA = simulate(start, dcaA, ret, years, step);
+  let sB = simulate(start, dcaB, ret, years, step);
+  if (real){ sA = deflate(sA); sB = deflate(sB); }
+  const n = years;
+
+  $('finalA').textContent = fmt(sA[n].value);
+  $('finalB').textContent = fmt(sB[n].value);
+  $('contribA').textContent = 'contributed ' + fmt(sA[n].contrib) + ' · growth ' + fmt(sA[n].value - sA[n].contrib);
+  $('contribB').textContent = 'contributed ' + fmt(sB[n].contrib) + ' · growth ' + fmt(sB[n].value - sB[n].contrib);
+  const d = sB[n].value - sA[n].value, extra = sB[n].contrib - sA[n].contrib;
+  $('delta').textContent = (d >= 0 ? '+' : '') + fmt(d);
+  $('deltaSub').textContent = 'extra contributed: ' + fmt(extra) + (extra > 0 ? ' → each extra ฿1 becomes ฿' + (d/extra).toFixed(2) : '');
+
+  draw(sA, sB);
+
+  const tb = document.querySelector('#tbl tbody'); tb.innerHTML = '';
+  const rowStep = years <= 12 ? 1 : Math.ceil(years/12);
+  for (let yIdx = rowStep; yIdx <= years; yIdx += rowStep){
+    tb.insertAdjacentHTML('beforeend', `<tr><td>Year ${yIdx}</td><td>${fmt(sA[yIdx].contrib)}</td><td class="a">${fmt(sA[yIdx].value)}</td><td>${fmt(sB[yIdx].contrib)}</td><td class="b">${fmt(sB[yIdx].value)}</td><td>${fmt(sB[yIdx].value - sA[yIdx].value)}</td></tr>`);
+  }
+  if ((years % rowStep) !== 0){
+    tb.insertAdjacentHTML('beforeend', `<tr><td>Year ${years}</td><td>${fmt(sA[n].contrib)}</td><td class="a">${fmt(sA[n].value)}</td><td>${fmt(sB[n].contrib)}</td><td class="b">${fmt(sB[n].value)}</td><td>${fmt(sB[n].value - sA[n].value)}</td></tr>`);
+  }
+
+  try{ localStorage.setItem('dcaCalc', JSON.stringify(Object.fromEntries(inputs.map(i=>[i,$(i).value]).concat([['real', real]])))); }catch(e){}
+}
+
+try{
+  const saved = JSON.parse(localStorage.getItem('dcaCalc') || 'null');
+  if (saved){ inputs.forEach(i => { if (saved[i] !== undefined) $(i).value = saved[i]; }); $('real').checked = !!saved.real; }
+}catch(e){}
+inputs.forEach(i => $(i).addEventListener('input', update));
+$('real').addEventListener('change', update);
+update();
+</script>
+</body>
+</html>
